@@ -1,0 +1,108 @@
+
+import csv
+import random
+import string
+from pathlib import Path
+
+OUTPUT = Path("discord_candidates.csv")
+
+CHARS = string.ascii_lowercase + string.digits + "_."
+
+def valid_username(name):
+    if not 2 <= len(name) <= 32:
+        return False
+
+    if name[0] not in string.ascii_lowercase + string.digits:
+        return False
+
+    if name[-1] not in string.ascii_lowercase + string.digits:
+        return False
+
+    if ".." in name:
+        return False
+
+    return all(c in CHARS for c in name)
+
+
+def generate_username(length, style):
+    if style == "letters":
+        chars = string.ascii_lowercase
+    elif style == "numbers":
+        chars = string.digits
+    elif style == "mixed":
+        chars = string.ascii_lowercase + string.digits
+    elif style == "underscore":
+        chars = string.ascii_lowercase + string.digits + "_"
+    else:
+        chars = string.ascii_lowercase + string.digits
+
+    for _ in range(1000):
+        name = random.choice(string.ascii_lowercase + string.digits)
+        name += "".join(random.choices(chars, k=length - 2))
+        name += random.choice(string.ascii_lowercase + string.digits)
+
+        if valid_username(name):
+            return name
+
+    raise RuntimeError("تعذر توليد اسم صالح")
+
+
+def main():
+    print("=" * 40)
+    print("       DISCORD USERNAME HUNTER")
+    print("=" * 40)
+
+    try:
+        length = int(input("Username length (2-32): "))
+        count = int(input("Number of usernames: "))
+
+        if not 2 <= length <= 32:
+            raise ValueError("الطول يجب أن يكون بين 2 و32")
+
+        if not 1 <= count <= 100000:
+            raise ValueError("العدد غير صالح")
+
+    except ValueError as error:
+        print("Error:", error)
+        return
+
+    print("\nStyles:")
+    print("1. Letters")
+    print("2. Numbers")
+    print("3. Mixed")
+    print("4. Underscore")
+
+    styles = {
+        "1": "letters",
+        "2": "numbers",
+        "3": "mixed",
+        "4": "underscore"
+    }
+
+    style = styles.get(input("Choose style: ").strip())
+
+    if not style:
+        print("Invalid style")
+        return
+
+    usernames = set()
+
+    while len(usernames) < count:
+        usernames.add(generate_username(length, style))
+
+    with OUTPUT.open("w", newline="", encoding="utf-8-sig") as file:
+        writer = csv.writer(file)
+        writer.writerow(["Username", "Status"])
+
+        for username in sorted(usernames):
+            writer.writerow([username, "NOT_CHECKED"])
+
+    print("\nGeneration complete!")
+    print("Generated:", len(usernames))
+    print("Saved to:", OUTPUT.resolve())
+    print("Status: NOT CHECKED")
+    print("No availability is guaranteed.")
+
+
+if __name__ == "__main__":
+    main()
